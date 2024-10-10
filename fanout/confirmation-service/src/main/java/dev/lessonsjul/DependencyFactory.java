@@ -21,7 +21,7 @@ public class DependencyFactory {
                 .endpointOverride(URI.create("http://host.docker.internal:4566"))
                 .httpClientBuilder(AwsCrtHttpClient.builder())
                 .credentialsProvider(() -> AwsBasicCredentials.create("dummy", "dummy"))
-                .region(Region.EU_SOUTH_1)
+                .region(Region.of(System.getenv("REGION")))
                 .build();
     }
 }

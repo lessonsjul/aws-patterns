@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: SAM Template to demonstrate Fanout Pattern using AWS Component
+
+Parameters:
+  UserProfilesTableName:
+    Type: String
+    Description: The name of dynamo db table that stores user profiles.
+    Default: 'Accounts'
+  AwsRegion:
+    Type: String
+    Description: Deployment AWS region.
+    Default: 'eu-south-1'
+
+Resources:
+  ConfirmationServiceLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../confirmation-service/target/confirmation-service-1.0-SNAPSHOT.jar
+      Handler: dev.lessonsjul.userprofile.controller.ConfirmationHandler
+      Runtime: java17
+      MemorySize: 2048
+      Timeout: 120
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AWSLambda_FullAccess
+        - AWSXrayWriteOnlyAccess
+        - AWSLambdaVPCAccessExecutionRole
+        - AmazonDynamoDBFullAccess
+      Environment:
+        Variables:
+          ACCOUNTS_TABLE_NAME: !Ref UserProfilesTableName
+          REGION: !Ref AwsRegion
+      Events:
+        ConfirmationEndpoint:
+          Type: Api
+          Properties:
+            Path: /register
+            Method: POST
+  UserProfileDynamoDb:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref UserProfilesTableName
+      Region: !Ref AwsRegion
+      KeySchema:
+        - AttributeName: accountId
+          KeyType: HASH
+      AttributeDefinitions:
+        - AttributeName: accountId
+          AttributeType: S
+      ProvisionedThroughput:
+        ReadCapacityUnits: 2
+        WriteCapacityUnits: 2

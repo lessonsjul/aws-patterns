@@ -22,7 +22,7 @@ public class StoreProfileDataUseCase {
                 .build();
 
         DynamoDbTable<UserProfileEntity> requestTable = client
-                .table("Accounts", TableSchema.fromImmutableClass(UserProfileEntity.class));
+                .table(System.getenv("ACCOUNTS_TABLE_NAME"), TableSchema.fromImmutableClass(UserProfileEntity.class));
         var savedResponse = requestTable.putItemWithResponse(PutItemEnhancedRequest.builder(UserProfileEntity.class).item(entity).build());
 
         return savedResponse.attributes().accountId();
