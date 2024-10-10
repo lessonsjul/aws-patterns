@@ -16,7 +16,7 @@ Resources:
   ConfirmationServiceLambda:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ../confirmation-service/target/confirmation-service-1.0-SNAPSHOT.jar
+      CodeUri: ./confirmation-service/target/confirmation-service-1.0-SNAPSHOT.jar
       Handler: dev.lessonsjul.userprofile.controller.ConfirmationHandler
       Runtime: java17
       MemorySize: 2048

@@ -9,19 +9,35 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.lessonsjul.userprofile.store.StoreProfileDataUseCase;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Map;
+
 @Slf4j
 public class ConfirmationHandler implements RequestHandler<APIGatewayV2HTTPEvent, APIGatewayV2HTTPResponse> {
 
+    private final ObjectMapper mapper;
+    private final StoreProfileDataUseCase storeProfileDataUseCase;
+
+    public ConfirmationHandler() {
+        mapper = new ObjectMapper();
+        storeProfileDataUseCase = new StoreProfileDataUseCase();
+    }
+
+    public ConfirmationHandler(ObjectMapper mapper, StoreProfileDataUseCase storeProfileDataUseCase) {
+        this.mapper = mapper;
+        this.storeProfileDataUseCase = storeProfileDataUseCase;
+    }
+
     @Override
     public APIGatewayV2HTTPResponse handleRequest(APIGatewayV2HTTPEvent input, Context context) {
+        log.info("Confirmation Handler received request: {}", input);
         try {
-            var mapper = new ObjectMapper();
             UserProfile userProfileData = mapper.readValue(input.getBody(), UserProfile.class);
 
-            String accountId = new StoreProfileDataUseCase().store(userProfileData);
+            String accountId = storeProfileDataUseCase.store(userProfileData);
 
             return APIGatewayV2HTTPResponse.builder()
                     .withStatusCode(200)
+                    .withHeaders(Map.of("Content-Type", "application/json"))
                     .withBody(String.format("""
                             {
                                 "accountId": "%s",
@@ -30,10 +46,15 @@ public class ConfirmationHandler implements RequestHandler<APIGatewayV2HTTPEvent
                             """, accountId))
                     .build();
         } catch (JsonProcessingException e) {
-            log.error("Confirmation Handler failed due to {}", e.getMessage());
+            log.error("Confirmation Handler failed due to {}", e.getMessage(), e);
             return APIGatewayV2HTTPResponse.builder()
                     .withStatusCode(400)
                     .withBody("Bad request: " + e.getMessage())
+                    .build();
+        } catch (Exception e) {
+            log.error("Confirmation Handler failed due to {}", e.getMessage(), e);
+            return APIGatewayV2HTTPResponse.builder()
+                    .withStatusCode(500)
                     .build();
         }
     }

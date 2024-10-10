@@ -2,16 +2,19 @@ package dev.lessonsjul.userprofile.store;
 
 import dev.lessonsjul.DependencyFactory;
 import dev.lessonsjul.userprofile.controller.UserProfile;
+import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
-import software.amazon.awssdk.enhanced.dynamodb.model.PutItemEnhancedRequest;
 
 import java.util.UUID;
 
+@Slf4j
 public class StoreProfileDataUseCase {
 
     public String store(UserProfile userProfileData) {
+        log.info("Store user profile data: {}", userProfileData);
+
         DynamoDbEnhancedClient client = DependencyFactory.dynamoClient();
         var entity = UserProfileEntity.builder()
                 .accountId(UUID.randomUUID().toString())
@@ -23,8 +26,10 @@ public class StoreProfileDataUseCase {
 
         DynamoDbTable<UserProfileEntity> requestTable = client
                 .table(System.getenv("ACCOUNTS_TABLE_NAME"), TableSchema.fromImmutableClass(UserProfileEntity.class));
-        var savedResponse = requestTable.putItemWithResponse(PutItemEnhancedRequest.builder(UserProfileEntity.class).item(entity).build());
+        requestTable.putItem(entity);
 
-        return savedResponse.attributes().accountId();
+        log.info("Store user profile data successfully: {}", userProfileData);
+
+        return entity.accountId();
     }
 }

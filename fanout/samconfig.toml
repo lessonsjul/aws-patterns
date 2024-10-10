@@ -1,0 +1,12 @@
+version = 0.1
+
+[default.global.parameters]
+stack_name = "fanout-local"
+
+[default.deploy.parameters]
+resolve_s3 = true
+s3_prefix = "fanout-local"
+region = "eu-south-1"
+capabilities = "CAPABILITY_IAM"
+disable_rollback = true
+image_repositories = []
