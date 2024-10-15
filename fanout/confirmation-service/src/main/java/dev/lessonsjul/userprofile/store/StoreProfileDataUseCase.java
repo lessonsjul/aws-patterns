@@ -12,7 +12,7 @@ import java.util.UUID;
 @Slf4j
 public class StoreProfileDataUseCase {
 
-    public String store(UserProfile userProfileData) {
+    public UserProfile store(UserProfile userProfileData) {
         log.info("Store user profile data: {}", userProfileData);
 
         DynamoDbEnhancedClient client = DependencyFactory.dynamoClient();
@@ -30,6 +30,12 @@ public class StoreProfileDataUseCase {
 
         log.info("Store user profile data successfully: {}", userProfileData);
 
-        return entity.accountId();
+        return new UserProfile(
+                entity.accountId(),
+                userProfileData.name(),
+                userProfileData.username(),
+                userProfileData.surname(),
+                userProfileData.email()
+        );
     }
 }

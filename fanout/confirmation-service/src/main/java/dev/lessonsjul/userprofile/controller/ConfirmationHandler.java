@@ -6,6 +6,7 @@ import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPEvent;
 import com.amazonaws.services.lambda.runtime.events.APIGatewayV2HTTPResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.lessonsjul.userprofile.notification.PublishConfirmationEventUseCase;
 import dev.lessonsjul.userprofile.store.StoreProfileDataUseCase;
 import lombok.extern.slf4j.Slf4j;
 
@@ -16,15 +17,18 @@ public class ConfirmationHandler implements RequestHandler<APIGatewayV2HTTPEvent
 
     private final ObjectMapper mapper;
     private final StoreProfileDataUseCase storeProfileDataUseCase;
+    private final PublishConfirmationEventUseCase publishConfirmationEventUseCase;
 
     public ConfirmationHandler() {
         mapper = new ObjectMapper();
         storeProfileDataUseCase = new StoreProfileDataUseCase();
+        publishConfirmationEventUseCase = new PublishConfirmationEventUseCase();
     }
 
-    public ConfirmationHandler(ObjectMapper mapper, StoreProfileDataUseCase storeProfileDataUseCase) {
+    public ConfirmationHandler(ObjectMapper mapper, StoreProfileDataUseCase storeProfileDataUseCase, PublishConfirmationEventUseCase publishConfirmationEventUseCase) {
         this.mapper = mapper;
         this.storeProfileDataUseCase = storeProfileDataUseCase;
+        this.publishConfirmationEventUseCase = publishConfirmationEventUseCase;
     }
 
     @Override
@@ -33,7 +37,9 @@ public class ConfirmationHandler implements RequestHandler<APIGatewayV2HTTPEvent
         try {
             UserProfile userProfileData = mapper.readValue(input.getBody(), UserProfile.class);
 
-            String accountId = storeProfileDataUseCase.store(userProfileData);
+            UserProfile savedProfile = storeProfileDataUseCase.store(userProfileData);
+
+            publishConfirmationEventUseCase.publish(mapper.writeValueAsString(savedProfile));
 
             return APIGatewayV2HTTPResponse.builder()
                     .withStatusCode(200)
@@ -43,7 +49,7 @@ public class ConfirmationHandler implements RequestHandler<APIGatewayV2HTTPEvent
                                 "accountId": "%s",
                                 "message": "Account was successfully created"
                             }
-                            """, accountId))
+                            """, savedProfile.accountId()))
                     .build();
         } catch (JsonProcessingException e) {
             log.error("Confirmation Handler failed due to {}", e.getMessage(), e);
