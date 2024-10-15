@@ -19,12 +19,38 @@ Parameters:
     Type: String
     Description: The name of dynamo db table that stores user profiles.
     Default: 'Accounts'
-  AwsRegion:
+
+  TopicName:
     Type: String
-    Description: Deployment AWS region.
+    Description: Name of SNS Topic
+    Default: 'AccountCreated'
+
+  Region:
+    Type: String
+    Description: AWS Region
     Default: 'eu-south-1'
 
+  AccountId:
+    Type: String
+    Description: AWS Account ID
+    Default: '000000000000'
+
 Resources:
+  SNSTopicAccountRegistration:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Ref TopicName
+      Subscription:
+        - Protocol: sqs
+          Endpoint: !GetAtt LogEventSqs.Arn
+        - Protocol: sqs
+          Endpoint: !GetAtt SendSmsSqs.Arn
+        - Protocol: sqs
+          Endpoint: !GetAtt SendEmailSqs.Arn
+      Tags:
+        - Key: Name
+          Value: !Ref ProjectName
+
   ConfirmationServiceLambda:
     Type: AWS::Serverless::Function
     Properties:
@@ -41,10 +67,14 @@ Resources:
         - AWSXrayWriteOnlyAccess
         - AWSLambdaVPCAccessExecutionRole
         - AmazonDynamoDBFullAccess
+        - SNSPublishMessagePolicy:
+            TopicName: !Ref TopicName
       Environment:
         Variables:
           ACCOUNTS_TABLE_NAME: !Ref UserProfilesTableName
-          REGION: !Ref AwsRegion
+          TOPIC_ARN: !Sub 'arn:aws:sns:${Region}:${AccountId}:${TopicName}'
+          REGION: !Ref Region
+          LOG_LEVEL: DEBUG
 
       Events:
         ConfirmationEndpoint:
@@ -56,7 +86,7 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       TableName: !Ref UserProfilesTableName
-      Region: !Ref AwsRegion
+      Region: !Ref Region
       Tags:
         - Key: Name
           Value: !Ref ProjectName
@@ -69,10 +99,89 @@ Resources:
       ProvisionedThroughput:
         ReadCapacityUnits: 2
         WriteCapacityUnits: 2
-  SNSTopicAccountRegistration:
-    Type: AWS:SNS:Topic
+
+  # SQS for subscribers
+  LogEventSqs:
+    Type: AWS::SQS::Queue
     Properties:
-      TopicName: !Ref ProjectName
       Tags:
         - Key: Name
           Value: !Ref ProjectName
+  SendSmsSqs:
+    Type: AWS::SQS::Queue
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Ref ProjectName
+  SendEmailSqs:
+    Type: AWS::SQS::Queue
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Ref ProjectName
+
+  LoggingService:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: LoggingServiceName
+      CodeUri: ./subscriber-service/target/subscriber-service-1.0-SNAPSHOT.jar
+      Handler: dev.lessonsjul.subscriber.SubscriberFunction
+      Runtime: java17
+      MemorySize: 2048
+      Timeout: 120
+      Tags:
+        Name: !Ref ProjectName
+
+      Environment:
+        Variables:
+          HANDLER_NAME: LoggingServiceName
+
+      Events:
+        SqsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt LogEventSqs.Arn
+
+  SmsService:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: SmsService
+      CodeUri: ./subscriber-service/target/subscriber-service-1.0-SNAPSHOT.jar
+      Handler: dev.lessonsjul.subscriber.SubscriberFunction
+      Runtime: java17
+      MemorySize: 2048
+      Timeout: 120
+      Tags:
+        Name: !Ref ProjectName
+
+      Environment:
+        Variables:
+          HANDLER_NAME: SmsServiceName
+
+      Events:
+        SqsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt SendSmsSqs.Arn
+            BatchSize: 10
+  MailingService:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: MailingService
+      CodeUri: ./subscriber-service/target/subscriber-service-1.0-SNAPSHOT.jar
+      Handler: dev.lessonsjul.subscriber.SubscriberFunction
+      Runtime: java17
+      MemorySize: 2048
+      Timeout: 120
+      Tags:
+        Name: !Ref ProjectName
+
+      Environment:
+        Variables:
+          HANDLER_NAME: MailingService
+
+      Events:
+        SqsTrigger:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt SendEmailSqs.Arn

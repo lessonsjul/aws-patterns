@@ -1,6 +1,7 @@
 #!/bin/bash
 
 projectsFolders='confirmation-service
+subscriber-service
 '
 if ! printf '%s' "$projectsFolders" |
   while IFS='' read -r projectFolder

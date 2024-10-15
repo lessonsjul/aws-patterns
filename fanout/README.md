@@ -44,3 +44,7 @@ curl --request POST -sL \
         "email": "testing@email.com"
     }'
 ```
+Now you can check the logs by following command:
+```shell
+samlocal logs --stack-name fanout-pattern --region <your-aws-region>
+```

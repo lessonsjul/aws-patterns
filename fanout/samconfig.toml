@@ -1,12 +1,10 @@
 version = 0.1
-
-[default.global.parameters]
-stack_name = "fanout-local"
-
 [default.deploy.parameters]
+stack_name = "fanout-pattern"
 resolve_s3 = true
-s3_prefix = "fanout-local"
+s3_prefix = "fanout-pattern"
 region = "eu-south-1"
 capabilities = "CAPABILITY_IAM"
 disable_rollback = true
+parameter_overrides = "ProjectName=\"fanout-pattern\" UserProfilesTableName=\"Accounts\" TopicName=\"AccountCreated\""
 image_repositories = []

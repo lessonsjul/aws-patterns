@@ -9,12 +9,12 @@ import software.amazon.awssdk.services.sns.model.SnsException;
 
 @Slf4j
 public class PublishConfirmationEventUseCase {
-
     private final static String CONFIRMATION_TOPIC = System.getenv("TOPIC_ARN");
 
     public void publish(String message) {
+        log.debug("Publishing confirmation event to topic: {}", CONFIRMATION_TOPIC);
         try (SnsClient snsClient = DependencyFactory.snsClient()){
-            PublishRequest request = PublishRequest.builder()
+            PublishRequest request = PublishRequest.builder( )
                     .message(message)
                     .topicArn(CONFIRMATION_TOPIC)
                     .build();
