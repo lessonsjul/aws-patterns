@@ -51,6 +51,7 @@ Resources:
         - Key: Name
           Value: !Ref ProjectName
 
+# Confirmation Service Lambda Function
   ConfirmationServiceLambda:
     Type: AWS::Serverless::Function
     Properties:
@@ -75,13 +76,14 @@ Resources:
           TOPIC_ARN: !Sub 'arn:aws:sns:${Region}:${AccountId}:${TopicName}'
           REGION: !Ref Region
           LOG_LEVEL: DEBUG
-
+# Configure Gateway API to make trigger current Lambda Function
       Events:
         ConfirmationEndpoint:
           Type: Api
           Properties:
             Path: /register
             Method: POST
+# Dynamo DB Database to store user account information
   UserProfileDynamoDb:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -104,18 +106,21 @@ Resources:
   LogEventSqs:
     Type: AWS::SQS::Queue
     Properties:
+      QueueName: LogEventSqs
       Tags:
         - Key: Name
           Value: !Ref ProjectName
   SendSmsSqs:
     Type: AWS::SQS::Queue
     Properties:
+      QueueName: SendSmsSqs
       Tags:
         - Key: Name
           Value: !Ref ProjectName
   SendEmailSqs:
     Type: AWS::SQS::Queue
     Properties:
+      QueueName: SendEmailSqs
       Tags:
         - Key: Name
           Value: !Ref ProjectName
