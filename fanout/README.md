@@ -2,6 +2,8 @@
 
 This repository contains all the necessary configurations to deploy AWS components for implementing the Fanout Pattern using a SAM (Serverless Application Model) template. It uses LocalStack to simulate AWS cloud services locally, enabling you to develop and test the setup without needing access to the actual AWS cloud.
 
+Detailed explanation about this pattern you can find in [Medium Article](https://medium.com/@julieee8909/fanout-architectural-pattern-overview-and-aws-implementation-552847d3acca) written by me. 
+
 ## Run infrastructure locally
 **Required tools:**
 * Docker ([install](https://docs.docker.com/get-docker/))
